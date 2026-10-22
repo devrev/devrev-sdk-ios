@@ -18,8 +18,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "DevRevSDK",
-            url: "https://github.com/devrev/devrev-sdk-ios/releases/download/v3.0.7/DevRevSDK.xcframework.zip",
-            checksum: "1f8aed844be8d2efc356002fb9b1d720f47ebc839dd6d5768e45fe817f29c41b"
+            url: "https://github.com/devrev/devrev-sdk-ios/releases/download/v3.0.8/DevRevSDK.xcframework.zip",
+            checksum: "b108e5fbc607964bb6ce31233721bceee42c8ae5b8973d2383413c70e2269e8f"
         )
     ]
 )

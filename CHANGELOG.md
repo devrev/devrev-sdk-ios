@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.9] - 2026-11-04
+
+### Added
+- Introduced a new abort recording API to discard the current session recording without uploading it.
+
+### Changed
+- Improved the SDK startup process by introducing caching.
+
+### Fixed
+- Fixed an issue where session videos failed to upload when the app was killed rapidly.
+- Fixed an issue where auto-masking settings were not properly applied when toggled on or off through remote settings.
+
 ## [3.0.8] - 2026-10-21
 
 ### Changed

@@ -113,6 +113,16 @@ struct SessionAnalyticsView: View {
 				await updateStatuses()
 			}
 			.accessibilityIdentifier(TestConstants.AccessibilityID.SessionAnalytics.resumeRecordingButton)
+			AsyncButton(text: "Abort Recording") {
+				DevRev.abortRecording()
+				await updateStatuses()
+			}
+			.accessibilityIdentifier(TestConstants.AccessibilityID.SessionAnalytics.abortRecordingButton)
+			AsyncButton(text: "Abort Recording (Auto-Start On)") {
+				DevRev.abortRecording(autoStartOnNextForeground: true)
+				await updateStatuses()
+			}
+			.accessibilityIdentifier(TestConstants.AccessibilityID.SessionAnalytics.abortRecordingWithAutoStartButton)
 		}
 	}
 

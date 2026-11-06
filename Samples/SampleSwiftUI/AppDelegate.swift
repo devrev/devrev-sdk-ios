@@ -38,7 +38,7 @@ class AppDelegate:
 				featureConfiguration: FeatureConfiguration(
 					enableFrameCapture: !testOrganizer.shouldDisableFrameCapture,
 					autoStartRecording: !testOrganizer.shouldDisableAutoRecording,
-					alwaysUseRemoteConfig: !testOrganizer.shouldDisableRemoteConfig,
+					remoteConfigFetchType: testOrganizer.shouldDisableRemoteConfig ? .fetchAtEnd : .fetchAtStart,
 					supportWidgetTheme: .systemDefault
 				)
 			)

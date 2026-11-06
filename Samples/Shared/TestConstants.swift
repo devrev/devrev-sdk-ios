@@ -66,6 +66,8 @@ enum TestConstants {
 			static let stopMonitoringButton = "sessionAnalytics.monitoring.stop"
 			static let startRecordingButton = "sessionAnalytics.recording.start"
 			static let stopRecordingButton = "sessionAnalytics.recording.stop"
+			static let abortRecordingButton = "sessionAnalytics.recording.abort"
+			static let abortRecordingWithAutoStartButton = "sessionAnalytics.recording.abortWithAutoStart"
 			static let pauseRecordingButton = "sessionAnalytics.recording.pause"
 			static let resumeRecordingButton = "sessionAnalytics.recording.resume"
 			static let startTimerButton = "sessionAnalytics.timer.start"

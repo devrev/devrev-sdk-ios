@@ -51,6 +51,8 @@ class SessionAnalyticsViewController: UITableViewController {
 		IndexPath(row: 1, section: 3): TestConstants.AccessibilityID.SessionAnalytics.stopRecordingButton,
 		IndexPath(row: 2, section: 3): TestConstants.AccessibilityID.SessionAnalytics.pauseRecordingButton,
 		IndexPath(row: 3, section: 3): TestConstants.AccessibilityID.SessionAnalytics.resumeRecordingButton,
+		IndexPath(row: 6, section: 3): TestConstants.AccessibilityID.SessionAnalytics.abortRecordingButton,
+		IndexPath(row: 7, section: 3): TestConstants.AccessibilityID.SessionAnalytics.abortRecordingWithAutoStartButton,
 		IndexPath(row: 0, section: 7): TestConstants.AccessibilityID.SessionAnalytics.startTimerButton,
 		IndexPath(row: 1, section: 7): TestConstants.AccessibilityID.SessionAnalytics.stopTimerButton,
 		IndexPath(row: 0, section: 9): TestConstants.AccessibilityID.SessionAnalytics.maskedLabel,
@@ -180,6 +182,12 @@ private extension SessionAnalyticsViewController {
 			),
 			ActionableMenuItem(
 				title: NSLocalizedString("Resume User Interaction Tracking", comment: "")
+			),
+			ActionableMenuItem(
+				title: NSLocalizedString("Abort Recording", comment: "")
+			),
+			ActionableMenuItem(
+				title: NSLocalizedString("Abort Recording (Auto-Start On)", comment: "")
 			),
 		]
 	}
@@ -510,6 +518,10 @@ extension SessionAnalyticsViewController {
 			handlePauseUserInteractionTracking()
 		case (3, 5):
 			handleResumeUserInteractionTracking()
+		case (3, 6):
+			handleAbortRecording()
+		case (3, 7):
+			handleAbortRecording(autoStartOnNextForeground: true)
 		case (7, 0):
 			handleStartTimer()
 		case (7, 1):
@@ -655,6 +667,21 @@ private extension SessionAnalyticsViewController {
 			on: self,
 			title: NSLocalizedString("Recording Stopped", comment: ""),
 			message: NSLocalizedString("Session recording has been stopped.", comment: "")
+		)
+	}
+
+	func handleAbortRecording(autoStartOnNextForeground: Bool = false) {
+		DevRev.abortRecording(autoStartOnNextForeground: autoStartOnNextForeground)
+		updateRecordingStatusRow()
+		AlertPresenter.show(
+			on: self,
+			title: NSLocalizedString("Recording Aborted", comment: ""),
+			message: autoStartOnNextForeground
+				? NSLocalizedString(
+					"Session recording has been aborted and will not be uploaded. A new recording starts the next time the app returns to the foreground.",
+					comment: ""
+				)
+				: NSLocalizedString("Session recording has been aborted and will not be uploaded.", comment: "")
 		)
 	}
 

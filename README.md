@@ -131,7 +131,7 @@ DevRev.configure(
 	featureConfiguration: FeatureConfiguration(
 		enableFrameCapture: false,
 		autoStartRecording: false,
-		alwaysUseRemoteConfig: true,
+		remoteConfigFetchType: .fetchAtStart,
 		supportWidgetTheme: .systemDefault,
 		enableSupportChatStreaming: false
 	)
@@ -147,7 +147,7 @@ DevRev.updateFeatureConfiguration(
 	FeatureConfiguration(
 		enableFrameCapture: true,
 		autoStartRecording: true,
-		alwaysUseRemoteConfig: true,
+		remoteConfigFetchType: .fetchAtStart,
 		supportWidgetTheme: .systemDefault,
 		enableSupportChatStreaming: false
 	)
@@ -166,7 +166,7 @@ let configuration = FeatureConfiguration.default
 |----------|------|---------|-------------|
 | `enableFrameCapture` | `Bool` | `true` | Enables the screen capture pipeline used by session replay. |
 | `autoStartRecording` | `Bool` | `true` | Automatically starts recording after the SDK finishes remote configuration (or when using cached config). |
-| `alwaysUseRemoteConfig` | `Bool` | `true` | When `true`, the SDK always fetches remote configuration at startup and when the app enters background. When `false`, the SDK uses cached configuration when available and skips the remote fetch, improving cold start. |
+| `remoteConfigFetchType` | `RemoteConfigFetchType` | `.fetchAtStart` | Controls when the SDK fetches its remote configuration and identifies the user: `.fetchAtStart`, `.fetchAtEnd`, or `.useCachedConfig`. See [Configuration caching](#configuration-caching). |
 | `supportWidgetTheme` | `SupportWidgetTheme` | `.systemDefault` | Controls the appearance of the in-app support widget, including dynamic theme behavior. |
 | `enableSupportChatStreaming` | `Bool` | `false` | When `true`, enables real-time AI agent response streaming in PLuG conversations (WebSocket streaming, optimistic UI, animated text). |
 | `supportWidgetArticleSearchFilters` | `ArticleSearchFilters?` | `nil` | Optional filters for PLuG article search (widget and CMDK). Applied automatically when the support widget is ready. |
@@ -179,7 +179,7 @@ Use the designated initializer to override any combination of options:
 let configuration = FeatureConfiguration(
 	enableFrameCapture: false,
 	autoStartRecording: false,
-	alwaysUseRemoteConfig: false,
+	remoteConfigFetchType: .fetchAtEnd,
 	supportWidgetTheme: .systemDefault,
 	enableSupportChatStreaming: true,
 	supportWidgetArticleSearchFilters: myFilters,
@@ -203,10 +203,36 @@ DevRev.updateFeatureConfiguration(
 )
 ```
 
-
 ##### Configuration caching
 
-When `alwaysUseRemoteConfig` is `false`, the SDK uses the last successfully fetched configuration stored on the device. If a cached configuration exists, the SDK skips the remote config request at startup and applies the cached settings (e.g. session replay, observability). This reduces cold-start latency and allows the app to work offline with the last known config. The first launch (or after clearing app data) still performs a remote fetch when network is available. Set `alwaysUseRemoteConfig: true` (the default) to retain the previous behavior of always fetching remote configuration at startup and when the app enters background.
+`remoteConfigFetchType` controls when the SDK fetches its remote configuration and identifies the user. Choose the trade-off between always-fresh settings and a faster cold start with fewer network calls.
+
+| Value | At startup | Afterwards |
+|-------|------------|------------|
+| `.fetchAtStart` (default) | Identifies the user and fetches the remote configuration on every launch. | Uses the fetched configuration for the rest of the launch. |
+| `.fetchAtEnd` | Starts from the cached configuration when one exists. | Fetches the remote configuration at the end of each session. |
+| `.useCachedConfig` | Starts from the cached configuration and session, with no identify, current-user, or settings calls, as long as the access token has not expired. | Refreshes the settings every 30 minutes while the app is in the foreground, and re-identifies the user in the background when the access token expires within 24 hours. |
+
+```swift
+DevRev.configure(
+	appID: "abcdefg12345",
+	featureConfiguration: FeatureConfiguration(remoteConfigFetchType: .useCachedConfig)
+)
+```
+
+With `.useCachedConfig`:
+
+- The first launch, and the first launch after the app ID changes, still identifies the user and fetches the settings.
+- Logging out removes the cached session, so the SDK identifies a new anonymous user instead of starting from the cache.
+- Calling an identify method again for the same user with identical traits reuses the cached session instead of calling the backend. Changed traits or a different user trigger a new identification.
+- When the access token has already expired, the SDK identifies the user before starting, as in the other modes.
+- Verified users keep refreshing their session token through the token refresh handler you provide.
+- The access token is stored in the keychain so the session can be restored on the next launch. It is removed when the user logs out, and the other modes never store it.
+
+In `.useCachedConfig`, identify calls are also capped at 24 per user per UTC day, so a misbehaving trigger cannot re-identify on every cold start. Refreshing an already expired token and calls that never leave the device do not count toward the cap.
+
+> [!NOTE]
+> `alwaysUseRemoteConfig` is deprecated. `true` maps to `.fetchAtStart` and `false` maps to `.fetchAtEnd`.
 
 ##### Support widget theme options
 
@@ -586,7 +612,7 @@ DevRev.updateFeatureConfiguration(
 	FeatureConfiguration(
 		enableFrameCapture: true,
 		autoStartRecording: true,
-		alwaysUseRemoteConfig: true,
+		remoteConfigFetchType: .fetchAtStart,
 		supportWidgetTheme: SupportWidgetTheme(
 			prefersSystemTheme: false,
 			primaryTextColor: "#202020",
@@ -642,7 +668,7 @@ DevRev.configure(
     featureConfiguration: FeatureConfiguration(
         enableFrameCapture: true,
         autoStartRecording: true,
-        alwaysUseRemoteConfig: true,
+        remoteConfigFetchType: .fetchAtStart,
         supportWidgetTheme: .systemDefault,
         supportWidgetArticleSearchFilters: filters
     )
@@ -702,6 +728,7 @@ The session recording feature includes the following methods to control the reco
 |--------------------------------------------------------------------|-----------------------------------------------------------|
 |`DevRev.startRecording()`   | Starts the session recording.                             |
 |`DevRev.stopRecording()`    | Ends the session recording and uploads it to the portal. |
+|`DevRev.abortRecording(autoStartOnNextForeground: Bool = false)`   | Ends the session recording and discards it without uploading it. Pass `true` to start a new recording the next time the app returns to the foreground. |
 |`DevRev.pauseRecording()`   | Pauses the ongoing session recording.                     |
 |`DevRev.resumeRecording()`  | Resumes a paused session recording.                       |
 |`DevRev.processAllOnDemandSessions()`  | Stops the ongoing user recording and sends all on-demand sessions along with the current recording. |

@@ -9,8 +9,6 @@ enum TestConstants {
 	// MARK: - Devrev Config Flags
 
 	static let disableFrameCapture = "-disable-frame-capture"
-	static let disableAutoRecording = "-disable-auto-recording"
-	static let disableRemoteConfig = "-disable-remote-config"
 
 	// MARK: - Accessibility Identifiers
 

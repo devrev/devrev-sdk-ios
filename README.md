@@ -123,20 +123,21 @@ For default behavior, call the simpler overload:
 DevRev.configure(appID: "abcdefg12345")
 ```
 
-To customize behavior such as frame capture, auto-start recording, configuration caching, or theme preferences, pass a `FeatureConfiguration` instance:
+To customize behavior such as frame capture or the support widget, pass a `FeatureConfiguration` instance:
 
 ```swift
 DevRev.configure(
 	appID: "abcdefg12345",
 	featureConfiguration: FeatureConfiguration(
 		enableFrameCapture: false,
-		autoStartRecording: false,
-		remoteConfigFetchType: .fetchAtStart,
 		supportWidgetTheme: .systemDefault,
 		enableSupportChatStreaming: false
 	)
 )
 ```
+
+> [!NOTE]
+> Auto-start recording, text masking, and network observability are configured in the DevRev Session Replay settings, and the remote configuration fetch timing is set by DevRev. The matching `FeatureConfiguration` properties and initializer arguments are deprecated. The SDK uses these remote values unless the app supplies a deprecated local option such as `autoStartRecording`, `maskAllTextByDefault`, `networkObservability`, `remoteConfigFetchType`, or `alwaysUseRemoteConfig`. Missing remote values use SDK defaults. Customizing frame capture or the support widget keeps the existing replay settings source.
 
 #### Update the feature configuration
 
@@ -146,8 +147,6 @@ You can adjust the feature configuration without reconfiguring the SDK:
 DevRev.updateFeatureConfiguration(
 	FeatureConfiguration(
 		enableFrameCapture: true,
-		autoStartRecording: true,
-		remoteConfigFetchType: .fetchAtStart,
 		supportWidgetTheme: .systemDefault,
 		enableSupportChatStreaming: false
 	)
@@ -165,25 +164,18 @@ let configuration = FeatureConfiguration.default
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | `enableFrameCapture` | `Bool` | `true` | Enables the screen capture pipeline used by session replay. |
-| `autoStartRecording` | `Bool` | `true` | Automatically starts recording after the SDK finishes remote configuration (or when using cached config). |
-| `remoteConfigFetchType` | `RemoteConfigFetchType` | `.fetchAtStart` | Controls when the SDK fetches its remote configuration and identifies the user: `.fetchAtStart`, `.fetchAtEnd`, or `.useCachedConfig`. See [Configuration caching](#configuration-caching). |
 | `supportWidgetTheme` | `SupportWidgetTheme` | `.systemDefault` | Controls the appearance of the in-app support widget, including dynamic theme behavior. |
 | `enableSupportChatStreaming` | `Bool` | `false` | When `true`, enables real-time AI agent response streaming in PLuG conversations (WebSocket streaming, optimistic UI, animated text). |
 | `supportWidgetArticleSearchFilters` | `ArticleSearchFilters?` | `nil` | Optional filters for PLuG article search (widget and CMDK). Applied automatically when the support widget is ready. |
-| `maskAllTextByDefault` | `Bool` | `false` | When `true`, every view that displays text — including labels, buttons, and SwiftUI `Text` views — is automatically masked in session recordings. When `false` (the default), only text input fields (`UITextField`, `UITextView`) are auto-masked. |
-| `networkObservability` | `NetworkObservabilityConfiguration?` | `nil` | Optional configuration for capturing network requests in session replays. Pass `nil` (the default) to leave network observability off. See [Network observability](#network-observability). |
 
-Use the designated initializer to override any combination of options:
+Use the initializer to override any combination of options:
 
 ```swift
 let configuration = FeatureConfiguration(
 	enableFrameCapture: false,
-	autoStartRecording: false,
-	remoteConfigFetchType: .fetchAtEnd,
 	supportWidgetTheme: .systemDefault,
 	enableSupportChatStreaming: true,
-	supportWidgetArticleSearchFilters: myFilters,
-	maskAllTextByDefault: true
+	supportWidgetArticleSearchFilters: myFilters
 )
 ```
 
@@ -205,22 +197,16 @@ DevRev.updateFeatureConfiguration(
 
 ##### Configuration caching
 
-`remoteConfigFetchType` controls when the SDK fetches its remote configuration and identifies the user. Choose the trade-off between always-fresh settings and a faster cold start with fewer network calls.
+DevRev sets when the SDK fetches its remote configuration and identifies the user, trading always-fresh settings against a faster cold start with fewer network calls. The SDK reads the mode from its cached settings at launch, so a change applies from the next launch.
 
 | Value | At startup | Afterwards |
 |-------|------------|------------|
-| `.fetchAtStart` (default) | Identifies the user and fetches the remote configuration on every launch. | Uses the fetched configuration for the rest of the launch. |
-| `.fetchAtEnd` | Starts from the cached configuration when one exists. | Fetches the remote configuration at the end of each session. |
-| `.useCachedConfig` | Starts from the cached configuration and session, with no identify, current-user, or settings calls, as long as the access token has not expired. | Refreshes the settings every 30 minutes while the app is in the foreground, and re-identifies the user in the background when the access token expires within 24 hours. |
+| `always_fetch_at_beginning` (default) | Identifies the user and fetches remote settings on every launch. | Uses the fetched settings for the rest of the launch. |
+| `always_fetch_at_end` | Starts from cached settings when they exist. | Fetches remote settings at the end of each session. |
+| `cached_and_refresh_at_beginning` | Starts from cached settings and a valid cached session. | Refreshes stale settings in the background at session start. |
+| `cached_and_refresh_at_end` | Starts from cached settings and a valid cached session. | Refreshes stale settings at session end. |
 
-```swift
-DevRev.configure(
-	appID: "abcdefg12345",
-	featureConfiguration: FeatureConfiguration(remoteConfigFetchType: .useCachedConfig)
-)
-```
-
-With `.useCachedConfig`:
+With either cached configuration mode:
 
 - The first launch, and the first launch after the app ID changes, still identifies the user and fetches the settings.
 - Logging out removes the cached session, so the SDK identifies a new anonymous user instead of starting from the cache.
@@ -229,10 +215,9 @@ With `.useCachedConfig`:
 - Verified users keep refreshing their session token through the token refresh handler you provide.
 - The access token is stored in the keychain so the session can be restored on the next launch. It is removed when the user logs out, and the other modes never store it.
 
-In `.useCachedConfig`, identify calls are also capped at 24 per user per UTC day, so a misbehaving trigger cannot re-identify on every cold start. Refreshing an already expired token and calls that never leave the device do not count toward the cap.
+In the cached configuration modes, identify calls are also capped at 24 per user per UTC day, so a misbehaving trigger cannot re-identify on every cold start. Refreshing an already expired token and calls that never leave the device do not count toward the cap.
 
-> [!NOTE]
-> `alwaysUseRemoteConfig` is deprecated. `true` maps to `.fetchAtStart` and `false` maps to `.fetchAtEnd`.
+The SDK uses `always_fetch_at_beginning` until DevRev configures a fetch mode.
 
 ##### Support widget theme options
 
@@ -611,8 +596,6 @@ Use `SupportWidgetTheme` inside your `FeatureConfiguration` to align the support
 DevRev.updateFeatureConfiguration(
 	FeatureConfiguration(
 		enableFrameCapture: true,
-		autoStartRecording: true,
-		remoteConfigFetchType: .fetchAtStart,
 		supportWidgetTheme: SupportWidgetTheme(
 			prefersSystemTheme: false,
 			primaryTextColor: "#202020",
@@ -667,8 +650,6 @@ DevRev.configure(
     appID: appID,
     featureConfiguration: FeatureConfiguration(
         enableFrameCapture: true,
-        autoStartRecording: true,
-        remoteConfigFetchType: .fetchAtStart,
         supportWidgetTheme: .systemDefault,
         supportWidgetArticleSearchFilters: filters
     )
@@ -764,7 +745,7 @@ DevRev.clearSessionProperties()
 
 To protect sensitive data, the DevRev SDK provides an auto-masking feature that masks data before sending to the server. Input views such as text fields, text views, and web views are automatically masked.
 
-When `FeatureConfiguration.maskAllTextByDefault` is set to `true`, all text-bearing views — including labels, buttons, and SwiftUI `Text` views — are also automatically masked in session recordings. It is `false` by default, meaning only input fields are masked.
+When **Mask all text by default** is enabled in the Session Replay settings, all text-bearing views — including labels, buttons, and SwiftUI `Text` views — are also automatically masked in session recordings. It is off by default, meaning only input fields are masked. A change applies from the next session.
 
 While the auto-masking feature may be sufficient for most situations, you can manually mark additional views as sensitive using the following method:
 
@@ -902,25 +883,7 @@ DevRev.trackScreenName("profile-screen")
 
 Network observability captures outgoing network requests (URL, method, status, and timing) and attaches them to session replays, helping you correlate user activity with the underlying network traffic.
 
-The feature is **off by default**. To enable it, pass a `NetworkObservabilityConfiguration` instance via `FeatureConfiguration.networkObservability` while configuring the SDK:
-
-```swift
-DevRev.configure(
-	appID: "abcdefg12345",
-	featureConfiguration: FeatureConfiguration(
-		networkObservability: NetworkObservabilityConfiguration(
-			enabled: true,
-			allowlist: ["*.myapp.com/*", "https://api.example.org/*"],
-			pathRedactionPatterns: ["users/*", "orders/*/items"],
-			includeResponseBody: false,
-			includeTimingBreakdown: true,
-			maxBodySize: 64 * 1024,
-			maxEventsPerSession: 5000,
-			customSensitiveKeys: ["org_id", "session_token"]
-		)
-	)
-)
-```
+The feature defaults to **off**. Enable it and configure its allowlist, redaction rules, and capture limits in PLuG Session Replay settings.
 
 > [!IMPORTANT]
 > Only requests matching the `allowlist` are captured. When the allowlist is `nil` or empty, **no requests are captured** even if `enabled` is `true`. Set the allowlist to the endpoints you want to observe.
@@ -943,16 +906,14 @@ DevRev.configure(
 > [!NOTE]
 > A ready-made `NetworkObservabilityConfiguration.default` is available: network observability enabled, but with no allowlist (so nothing is captured until you set one), no path redaction, and response bodies and timing breakdown excluded.
 
-##### Remote configuration on DevRev portal (Coming soon)
+##### Remote configuration on DevRev portal
 
-Network observability can be controlled remotely from the DevRev web app, without shipping an app update. When remote configuration is fetched, it **overrides** the developer-set `NetworkObservabilityConfiguration` values.
+Apps that have migrated their replay settings can configure network observability from the DevRev web app. Missing remote options use SDK defaults. Apps using the deprecated local replay options continue to use their local `NetworkObservabilityConfiguration`.
 
-- Setting `enabled` to `false` remotely stops all network interception immediately.
-- Changes to the allowlist, path redaction patterns, and event caps apply immediately (hot-toggle) — no relaunch required.
+- Remote changes apply from the next session; a running session keeps its configuration.
 - If the settings fetch fails, the SDK falls back to the last cached configuration.
 
 > [!TIP]
-> Because remote configuration overrides local values, an admin can enable or disable network observability for all app installs from the DevRev portal even if the app was configured with `networkObservability: nil`.
 
 **Set up the remote flag in the DevRev web app:**
 
@@ -965,7 +926,7 @@ Network observability can be controlled remotely from the DevRev web app, withou
 The toggle reflects the current remote state on page load, persists across reloads, and surfaces success or error feedback when saving.
 
 > [!NOTE]
-> When the fetch succeeds and no cached configuration exists yet, the SDK defaults to `enabled: true`. Only URLs matching the allowlist are ever captured, so an empty allowlist means no requests are recorded even while the feature is enabled.
+> If neither DevRev nor the app enables network observability, it stays disabled. Only URLs matching the allowlist are captured.
 
 ### Push notifications
 

@@ -37,24 +37,12 @@ class AppDelegate:
 				appID: appID,
 				featureConfiguration: FeatureConfiguration(
 					enableFrameCapture: !testOrganizer.shouldDisableFrameCapture,
-					autoStartRecording: !testOrganizer.shouldDisableAutoRecording,
-					remoteConfigFetchType: testOrganizer.shouldDisableRemoteConfig ? .fetchAtEnd : .fetchAtStart,
 					supportWidgetTheme: .systemDefault
 				)
 			)
 		}
 		else {
-			DevRev.configure(
-				appID: appID,
-				featureConfiguration: FeatureConfiguration(
-					networkObservability: NetworkObservabilityConfiguration(
-						enabled: true,
-						allowlist: ["*"],
-						pathRedactionPatterns: ["/users/*/profile", "/accounts/*/transactions"],
-						includeResponseBody: true
-					)
-				)
-			)
+			DevRev.configure(appID: appID)
 		}
 
 		Task { @MainActor in

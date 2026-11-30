@@ -15,14 +15,6 @@ public class UITestOrganizer: NSObject {
 		processInfo.arguments.contains(TestConstants.disableFrameCapture)
 	}
 
-	public var shouldDisableAutoRecording: Bool {
-		processInfo.arguments.contains(TestConstants.disableAutoRecording)
-	}
-
-	public var shouldDisableRemoteConfig: Bool {
-		processInfo.arguments.contains(TestConstants.disableRemoteConfig)
-	}
-
 	private let processInfo: ProcessInfo
 
 	// MARK: - Lifecycle

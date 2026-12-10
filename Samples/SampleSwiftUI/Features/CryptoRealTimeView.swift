@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import DevRevSDK
 
 class CryptoViewModel: ObservableObject {
 	struct PairData {
@@ -129,7 +130,7 @@ struct CryptoRealtimeView: View {
 	let title = "Crypto Live Prices"
 
 	@StateObject private var viewModel = CryptoViewModel()
-	@State private var searchText: String = ""
+	@SwiftUI.State private var searchText: String = ""
 
 	var filteredPairs: [(String, String)] {
 		if searchText.isEmpty {
@@ -216,6 +217,16 @@ struct CryptoRealtimeView: View {
 		}
 		.navigationTitle(title)
 		.onAppear {
+			Task {
+				await DevRev.trackEvent(
+					name: "websocket_start",
+					properties: [
+						"status": "connecting",
+						"timestamp": String(Int(Date().timeIntervalSince1970 * 1000)),
+						"api": "binance",
+					]
+				)
+			}
 			viewModel.connect()
 		}
 		.onDisappear {

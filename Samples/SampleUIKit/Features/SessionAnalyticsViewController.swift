@@ -70,6 +70,7 @@ class SessionAnalyticsViewController: UITableViewController {
 		selectedEventType = eventTypeOptions[0]
 
 		title = NSLocalizedString("Session Analytics", comment: "")
+		DevRev.trackScreenName("SessionAnalyticsViewController")
 		navigationItem.rightBarButtonItem = UIBarButtonItem(
 			barButtonSystemItem: .refresh,
 			target: self,

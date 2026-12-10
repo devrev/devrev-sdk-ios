@@ -67,10 +67,7 @@ DevRev SDK, used for integrating DevRev services into your iOS app.
 - Recommended: An SSH key configured locally and registered with [GitHub](https://docs.github.com/en/github/authenticating-to-github/connecting-to-github-with-ssh).
 
 ### Integration
-The DevRev SDK can be integrated using either Swift Package Manager (SPM) or CocoaPods.
-
-> [!CAUTION]
-> We recommend integrating the DevRev SDK using Swift Package Manager and SSH. CocoaPods is in [maintenance mode](https://blog.cocoapods.org/CocoaPods-Support-Plans/) since August 2024 and will be [deprecated in the future](https://blog.cocoapods.org/CocoaPods-Specs-Repo/).
+Use Swift Package Manager (SPM) to integrate current DevRev SDK releases.
 
 #### Swift Package Manager (Recommended)
 
@@ -86,11 +83,13 @@ Now you should be able to import and use the DevRev SDK in your project.
 
 #### CocoaPods
 
-To integrate the DevRev SDK using CocoaPods:
+Existing CocoaPods integrations can continue to install versions previously published to Trunk. Use Swift Package Manager to receive future SDK updates. [CocoaPods Trunk read-only plan](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)
+
+To install the previously published version `3.0.10`:
 
 1. Add the following to your `Podfile`:
 	```ruby
-	pod 'DevRevSDK', '~> <VERSION>'
+	pod 'DevRevSDK', '3.0.10'
 	```
 2. Run `pod install` in your project directory.
 
@@ -725,6 +724,9 @@ let isMonitoringEnabled = DevRev.isMonitoringEnabled
 
 // Check if on-demand sessions are enabled.
 let areOnDemandSessionsEnabled = DevRev.areOnDemandSessionsEnabled
+
+// Check if automatic masking is enabled.
+let isAutoMaskingEnabled = await DevRev.isAutoMaskingEnabled
 ```
 
 #### Session properties

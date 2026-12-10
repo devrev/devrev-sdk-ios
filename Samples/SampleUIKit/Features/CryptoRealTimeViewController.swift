@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import DevRevSDK
 class CryptoViewModel {
 	private var updateScheduled = false
 
@@ -159,6 +160,16 @@ class CryptoRealTimeViewController: UIViewController {
 
 	override func viewWillAppear(_ animated: Bool) {
 		super.viewWillAppear(animated)
+		Task {
+			await DevRev.trackEvent(
+				name: "websocket_start",
+				properties: [
+					"status": "connecting",
+					"timestamp": String(Int(Date().timeIntervalSince1970 * 1000)),
+					"api": "binance",
+				]
+			)
+		}
 		viewModel.connect()
 	}
 
